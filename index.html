@@ -1,0 +1,2393 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kartu NUPTK Interaktif</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --navy: #04287e;
+      --blue: #1f6feb;
+      --sky: #55b6f2;
+      --ink: #0f1b33;
+      --muted: #64748b;
+      --line: #dbe4ef;
+      --panel: rgba(255, 255, 255, 0.86);
+      --shadow-lg: 0 28px 70px -34px rgba(4, 40, 126, 0.55);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { margin: 0; }
+
+    [hidden] { display: none !important; }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      padding: 30px clamp(16px, 4vw, 52px) 56px;
+      font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(900px 520px at 8% -12%, rgba(85, 182, 242, 0.32), transparent 62%),
+        radial-gradient(760px 480px at 100% 0%, rgba(255, 196, 88, 0.26), transparent 58%),
+        radial-gradient(900px 620px at 50% 118%, rgba(4, 40, 126, 0.18), transparent 62%),
+        #f3f7fd;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #0c7a4d;
+      background: rgba(220, 252, 231, 0.85);
+      border: 1px solid rgba(134, 239, 172, 0.8);
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .live-pill span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.18);
+      animation: live-pulse 2.2s ease-in-out infinite;
+    }
+
+    @keyframes live-pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(0.7); opacity: 0.65; }
+    }
+
+    .workspace {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 26px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      backdrop-filter: blur(16px);
+      padding: 24px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid rgba(219, 228, 239, 0.85);
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .panel-head .pill {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--navy);
+      background: #e8f1ff;
+      border: 1px solid #d3e4ff;
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    /* Layar lebar/lanskap: aplikasi setinggi layar, formulir digulir sendiri, pratinjau muat penuh */
+    @media (min-width: 1001px), (min-width: 820px) and (min-aspect-ratio: 5/4) {
+      body {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        padding: 18px clamp(16px, 2.4vw, 34px);
+        overflow: hidden;
+      }
+
+      .workspace {
+        height: 100%;
+        grid-template-columns: minmax(0, 428px) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        align-items: stretch;
+        gap: 22px;
+      }
+
+      .form-panel {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+      }
+
+      .form-panel .panel-head {
+        flex: none;
+      }
+
+      .form-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-right: 6px;
+        margin-right: -6px;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(4, 40, 126, 0.3) transparent;
+      }
+
+      .form-scroll::-webkit-scrollbar { width: 8px; }
+
+      .form-scroll::-webkit-scrollbar-track { background: transparent; }
+
+      .form-scroll::-webkit-scrollbar-thumb {
+        background: rgba(4, 40, 126, 0.24);
+        border-radius: 999px;
+      }
+
+      .form-scroll::-webkit-scrollbar-thumb:hover { background: rgba(4, 40, 126, 0.4); }
+    }
+
+    .field { margin-bottom: 16px; }
+
+    .field > label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 7px;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #4b5b74;
+    }
+
+    .field > label .counter {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #93a3ba;
+    }
+
+    .control { position: relative; display: flex; align-items: center; }
+
+    .control > svg {
+      position: absolute;
+      left: 14px;
+      width: 18px;
+      height: 18px;
+      color: #93a3ba;
+      pointer-events: none;
+      transition: color 0.15s ease;
+    }
+
+    .control:focus-within > svg { color: var(--blue); }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 12px 14px 12px 43px;
+      font: inherit;
+      font-size: 14.5px;
+      color: var(--ink);
+      background: #fff;
+      border: 1.5px solid var(--line);
+      border-radius: 13px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="text"]::placeholder,
+    input[type="number"]::placeholder { color: #a5b3c7; }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 4px rgba(31, 111, 235, 0.14);
+    }
+
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+      padding-right: 44px;
+    }
+
+    select.is-placeholder { color: #a5b3c7; }
+
+    .control .chevron {
+      position: absolute;
+      right: 15px;
+      width: 16px;
+      height: 16px;
+      color: #93a3ba;
+      pointer-events: none;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 480px) {
+      .field-row { grid-template-columns: minmax(0, 1fr); }
+      .live-pill { display: none; }
+    }
+
+    .hint {
+      margin: 6px 2px 0;
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: #8494ab;
+    }
+
+    .hint.error { color: #dc2626; font-weight: 600; }
+
+    .section-label {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 22px 0 14px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #93a3ba;
+    }
+
+    .section-label::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(147, 163, 186, 0.45), rgba(147, 163, 186, 0));
+    }
+
+    input[type="file"] {
+      width: 100%;
+      padding: 7px;
+      font: inherit;
+      font-size: 12px;
+      color: #6b7c94;
+      background: #fff;
+      border: 1.5px dashed #c7d6e9;
+      border-radius: 13px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    input[type="file"]:hover {
+      border-color: var(--blue);
+      background: #f8fbff;
+    }
+
+    input[type="file"]::file-selector-button {
+      margin-right: 10px;
+      padding: 8px 13px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy);
+      background: #e8f1ff;
+      border: none;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    input[type="file"]::file-selector-button:hover { background: #d9e9ff; }
+
+    .color-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px 6px 6px;
+      background: #fff;
+      border: 1.5px solid var(--line);
+      border-radius: 13px;
+      min-height: 46px;
+    }
+
+    .color-box span { font-size: 11px; font-weight: 700; color: #8494ab; }
+
+    input[type="color"] {
+      width: 36px;
+      height: 32px;
+      padding: 0;
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+
+    input[type="color"]::-webkit-color-swatch {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding: 0;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--blue);
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    .link-btn:hover { color: var(--navy); text-decoration: underline; }
+
+    .preview-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .preview-head {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 10px;
+    }
+
+    .preview-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .preview-head .meta {
+      font-size: 11px;
+      font-weight: 700;
+      color: #6b7c94;
+      background: #f2f6fc;
+      border: 1px solid #e2eaf5;
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .preview-chips {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      order: 3;
+      flex: 1 1 100%;
+    }
+
+    .preview-actions { order: 2; margin-left: auto; }
+
+    .preview-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 2px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #8494ab;
+    }
+
+    .preview-label::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(147, 163, 186, 0.45), rgba(147, 163, 186, 0));
+    }
+
+    .card-stage {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 14px 24px 20px;
+      overflow: hidden;
+    }
+
+    .card-scaler {
+      width: 540px;
+      height: 310px;
+      flex: none;
+      transform-origin: top center;
+    }
+
+    .card {
+      position: relative;
+      --qr-size: 72px;
+      width: var(--card-w, 540px);
+      height: var(--card-h, 310px);
+      overflow: hidden;
+      border-radius: calc(18px * var(--card-scale, 1));
+      font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: #0b1b3a;
+      background:
+        radial-gradient(340px 230px at 102% -6%, rgba(85, 182, 242, 0.28), transparent 70%),
+        radial-gradient(300px 210px at -6% 104%, rgba(255, 196, 88, 0.26), transparent 70%),
+        linear-gradient(135deg, #feffff 0%, #eef5ff 58%, #e3eeff 100%);
+      box-shadow: 0 24px 55px -26px rgba(4, 40, 126, 0.55);
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(4, 40, 126, 0.12) 1px, transparent 1px);
+      background-size: 15px 15px;
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .card-border {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      border: calc(var(--card-border-width, 0px) * var(--card-scale, 1)) solid var(--card-border-color, #04287e);
+      border-radius: inherit;
+      pointer-events: none;
+    }
+
+    .card-inner {
+      position: absolute;
+      top: var(--card-top, 0px);
+      left: var(--card-left, 0px);
+      width: 540px;
+      height: var(--card-inner-h, 310px);
+      transform: scale(var(--card-scale, 1));
+      transform-origin: top left;
+    }
+
+    .card .header {
+      position: absolute;
+      top: 13px;
+      left: 13px;
+      right: 13px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 13px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 13px;
+      box-shadow: 0 10px 24px -18px rgba(4, 40, 126, 0.55);
+    }
+
+    .card .logo-tutwuri {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+      flex: none;
+    }
+
+    .card .logo-dapodik {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+      flex: none;
+    }
+
+    .card .header-text {
+      flex: 1;
+      min-width: 0;
+      text-align: center;
+    }
+
+    .card .title {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      line-height: 1.1;
+      color: var(--navy);
+    }
+
+    .card .subtitle {
+      margin-top: 3px;
+      font-size: 7.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #6b7c94;
+    }
+
+    .card .foto {
+      position: absolute;
+      top: 92px;
+      left: 18px;
+      width: 106px;
+      height: 150px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #eaf2ff, #f8fbff);
+      border: 1px solid rgba(4, 40, 126, 0.16);
+      box-shadow: 0 12px 24px -16px rgba(4, 40, 126, 0.6);
+    }
+
+    .card .foto img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .foto-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: #9db1cd;
+    }
+
+    .foto-placeholder svg { width: 54px; height: 54px; }
+
+    .foto-placeholder span {
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+    }
+
+    .card .data {
+      position: absolute;
+      top: 92px;
+      left: 136px;
+      right: calc(var(--qr-size) + 32px);
+      padding: 9px 13px;
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 12px;
+      box-shadow: 0 10px 24px -20px rgba(4, 40, 126, 0.55);
+    }
+
+    .card .data p {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin: 0;
+      padding: 5px 0;
+      border-bottom: 1px dashed rgba(4, 40, 126, 0.15);
+      font-size: 11px;
+      line-height: 1.32;
+    }
+
+    .card .data p:last-child { border-bottom: none; }
+
+    .card .data .label {
+      flex: none;
+      width: 64px;
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #6b7c94;
+    }
+
+    .card .data span[id] {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+      font-weight: 700;
+      color: #0b1b3a;
+      overflow-wrap: anywhere;
+    }
+
+    .card .qr-code {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      width: var(--qr-size);
+      height: var(--qr-size);
+      padding: 5px;
+      background: #fff;
+      border: 1px solid rgba(4, 40, 126, 0.16);
+      border-radius: 10px;
+      box-shadow: 0 10px 20px -16px rgba(4, 40, 126, 0.6);
+    }
+
+    .card .brand-ruangguru {
+      position: absolute;
+      left: 20px;
+      bottom: 16px;
+      width: 88px;
+      height: auto;
+      object-fit: contain;
+      opacity: 0.92;
+    }
+
+    /* ------------------------- Sisi belakang ------------------------- */
+
+    .card-back {
+      background:
+        radial-gradient(340px 240px at -6% -10%, rgba(31, 111, 235, 0.16), transparent 70%),
+        radial-gradient(320px 220px at 104% 110%, rgba(255, 196, 88, 0.22), transparent 70%),
+        linear-gradient(135deg, #ffffff 0%, #f2f7ff 55%, #e6f0ff 100%);
+    }
+
+    .card[data-bg="biru"] {
+      background:
+        radial-gradient(360px 240px at 102% -8%, rgba(85, 182, 242, 0.4), transparent 70%),
+        radial-gradient(300px 210px at -6% 104%, rgba(255, 196, 88, 0.28), transparent 70%),
+        linear-gradient(135deg, #ffffff 0%, #e9f3ff 55%, #d8e8ff 100%);
+    }
+
+    .card[data-bg="senja"] {
+      background:
+        radial-gradient(360px 240px at 104% -10%, rgba(255, 164, 76, 0.44), transparent 70%),
+        radial-gradient(300px 220px at -8% 108%, rgba(255, 120, 120, 0.28), transparent 72%),
+        linear-gradient(135deg, #fffdfb 0%, #fff0e2 55%, #ffe0cb 100%);
+    }
+
+    .card[data-bg="mint"] {
+      background:
+        radial-gradient(360px 240px at 104% -10%, rgba(45, 212, 168, 0.36), transparent 70%),
+        radial-gradient(300px 220px at -8% 108%, rgba(56, 189, 248, 0.26), transparent 72%),
+        linear-gradient(135deg, #fbfffd 0%, #e5fbf1 55%, #d2f5e4 100%);
+    }
+
+    .card[data-bg="ungu"] {
+      background:
+        radial-gradient(360px 240px at 104% -10%, rgba(167, 139, 250, 0.4), transparent 70%),
+        radial-gradient(300px 220px at -8% 108%, rgba(244, 114, 182, 0.26), transparent 72%),
+        linear-gradient(135deg, #fdfbff 0%, #f0e9ff 55%, #e5d8ff 100%);
+    }
+
+    .card[data-bg="rose"] {
+      background:
+        radial-gradient(360px 240px at 104% -10%, rgba(251, 113, 133, 0.34), transparent 70%),
+        radial-gradient(300px 220px at -8% 108%, rgba(251, 191, 36, 0.28), transparent 72%),
+        linear-gradient(135deg, #fffdfd 0%, #fff0f3 55%, #ffe2e8 100%);
+    }
+
+    .card[data-bg="madu"] {
+      background:
+        radial-gradient(360px 240px at 104% -10%, rgba(250, 204, 21, 0.38), transparent 70%),
+        radial-gradient(300px 220px at -8% 108%, rgba(251, 146, 60, 0.26), transparent 72%),
+        linear-gradient(135deg, #fffdf6 0%, #fff8e1 55%, #ffefc2 100%);
+    }
+
+    .card-back .back-body {
+      position: absolute;
+      top: 88px;
+      left: 22px;
+      right: 22px;
+      bottom: 16px;
+      display: grid;
+      grid-template-columns: 132px minmax(0, 1fr);
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    .card-back .back-emblem {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px 8px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.98);
+      border-radius: 14px;
+      box-shadow: 0 12px 26px -20px rgba(4, 40, 126, 0.55);
+    }
+
+    .card-back .emblem-ring {
+      display: grid;
+      place-items: center;
+      width: 68px;
+      height: 68px;
+      color: #fff;
+      background: linear-gradient(140deg, var(--navy) 0%, #1450c9 55%, var(--sky) 100%);
+      border: 3px solid rgba(255, 255, 255, 0.85);
+      border-radius: 50%;
+      box-shadow: 0 0 0 2px rgba(4, 40, 126, 0.18), 0 12px 24px -14px rgba(4, 40, 126, 0.7);
+    }
+
+    .card-back .emblem-ring svg { width: 34px; height: 34px; }
+
+    .card-back .emblem-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .card-back .emblem-text strong {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      color: var(--navy);
+    }
+
+    .card-back .emblem-text span {
+      font-size: 7px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #8494ab;
+    }
+
+    .card-back .back-copy {
+      position: relative;
+      z-index: 0;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .card-back .back-copy-bg {
+      position: absolute;
+      inset: -8px -10px;
+      z-index: -1;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      border-radius: 14px;
+      box-shadow: 0 12px 26px -20px rgba(4, 40, 126, 0.55);
+      pointer-events: none;
+    }
+
+    .card-back .back-eyebrow {
+      margin-bottom: 3px;
+      font-size: 7.5px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--blue);
+    }
+
+    .card-back .back-heading {
+      margin-bottom: 6px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      line-height: 1.1;
+      color: var(--navy);
+    }
+
+    .card-back .back-copy p {
+      margin: 0 0 5px;
+      font-size: 8.6px;
+      line-height: 1.55;
+      color: #3c4b63;
+      text-align: justify;
+    }
+
+    .card-back .back-copy p.back-source {
+      font-size: 7.6px;
+      font-style: italic;
+      color: #6b7c94;
+    }
+
+    .card-back .back-issuer {
+      margin-top: auto;
+      padding-top: 5px;
+      border-top: 1px dashed rgba(4, 40, 126, 0.18);
+      font-size: 7.6px;
+      font-weight: 800;
+      line-height: 1.35;
+      color: var(--navy);
+    }
+
+    .card-back .back-issuer span {
+      display: block;
+      font-size: 7px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #8494ab;
+    }
+
+    /* ---------------------- Kontrol ukuran QR ----------------------- */
+
+    .range-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 46px;
+      padding: 10px 16px;
+      background: #fff;
+      border: 1.5px solid var(--line);
+      border-radius: 13px;
+    }
+
+    .range-box input[type="range"] {
+      flex: 1;
+      min-width: 0;
+      height: 6px;
+      margin: 0;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
+    /* ------------------ Posisi kartu pada kertas PDF ---------------- */
+
+    .pdf-pos-wrap {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 16px;
+      align-items: center;
+      padding: 12px 14px;
+      background: #fff;
+      border: 1.5px solid var(--line);
+      border-radius: 13px;
+    }
+
+    .pos-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 34px);
+      grid-template-rows: repeat(3, 28px);
+      gap: 5px;
+      padding: 6px;
+      background: #f3f8ff;
+      border-radius: 11px;
+    }
+
+    .pos-btn {
+      display: grid;
+      place-items: center;
+      padding: 0;
+      background: #fff;
+      border: 1.5px solid #dbe6f5;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .pos-btn::before {
+      content: "";
+      width: 12px;
+      height: 8px;
+      border-radius: 2px;
+      background: #c3d4ea;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .pos-btn:hover:not(:disabled) { border-color: #a9c4e6; }
+
+    .pos-btn:focus-visible {
+      outline: 2px solid #5b9af0;
+      outline-offset: 2px;
+    }
+
+    .pos-btn.is-active {
+      border-color: var(--blue);
+      background: #eaf3ff;
+      box-shadow: inset 0 0 0 1px var(--blue), 0 6px 14px -10px rgba(15, 70, 190, 0.9);
+    }
+
+    .pos-btn.is-active::before {
+      background: var(--blue);
+      transform: scale(1.15);
+    }
+
+    .pos-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .paper-preview {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .paper-preview[hidden] { display: none; }
+
+    .paper-preview-sheet {
+      position: relative;
+      background: #fff;
+      border: 1.5px solid #cfdcf0;
+      border-radius: 5px;
+      box-shadow: 0 12px 24px -20px rgba(4, 40, 126, 0.85);
+    }
+
+    .paper-mini {
+      position: absolute;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      font-size: 7px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      color: #fff;
+      border-radius: 2px;
+    }
+
+    .paper-mini-front { background: linear-gradient(135deg, #0a3bab, #2f7ff0); }
+
+    .paper-mini-back {
+      color: #33475f;
+      background: #e6effc;
+      border: 1px solid #c8dbf5;
+    }
+
+    .paper-mini.is-tight { font-size: 0; }
+
+    .paper-preview-label {
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #8494ab;
+    }
+
+    @media (max-width: 620px) {
+      .pdf-pos-wrap {
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+        gap: 12px;
+      }
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 20px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      border-radius: 13px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease;
+    }
+
+    .btn svg { width: 18px; height: 18px; }
+
+    .btn:disabled { opacity: 0.65; cursor: progress; transform: none; }
+
+    .btn-primary {
+      flex: 1;
+      min-width: 180px;
+      color: #fff;
+      background: linear-gradient(135deg, #0a3bab 0%, #1f6feb 58%, #55b6f2 100%);
+      box-shadow: 0 18px 34px -16px rgba(15, 70, 190, 0.85);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 22px 38px -16px rgba(15, 70, 190, 0.9);
+    }
+
+    .btn-secondary {
+      background: #fff;
+      color: var(--navy);
+      border-color: #d7e3f3;
+      box-shadow: 0 12px 24px -20px rgba(4, 40, 126, 0.7);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #f5f9ff;
+      border-color: #b9cff0;
+      transform: translateY(-1px);
+    }
+
+    .btn:active:not(:disabled) { transform: translateY(0); }
+
+    .preview-actions {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 8px;
+      flex: none;
+    }
+
+    .preview-actions .btn {
+      flex: none;
+      min-width: 0;
+      padding: 8px 12px;
+      font-size: 12px;
+      gap: 6px;
+      border-radius: 10px;
+    }
+
+    .preview-actions .btn svg { width: 15px; height: 15px; }
+
+    .preview-actions .btn-primary {
+      box-shadow: 0 12px 24px -14px rgba(15, 70, 190, 0.8);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      z-index: 60;
+      padding: 12px 20px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      background: #0b1b3a;
+      border-radius: 999px;
+      box-shadow: 0 20px 44px -18px rgba(4, 40, 126, 0.9);
+      opacity: 0;
+      transform: translate(-50%, 18px);
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    .toast.error { background: #b91c1c; }
+
+    /* Layar lebar/lanskap: pratinjau muat penuh tanpa gulir halaman */
+    @media (min-width: 1001px), (min-width: 820px) and (min-aspect-ratio: 5/4) {
+      .preview-panel {
+        min-height: 0;
+        overflow: hidden;
+        gap: 12px;
+      }
+
+      .preview-head {
+        flex: none;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto auto;
+        align-items: center;
+        gap: 5px 12px;
+      }
+
+      .preview-head h2 {
+        grid-column: 1;
+        grid-row: 1;
+        align-self: end;
+      }
+
+      .preview-head .preview-chips {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        order: initial;
+        flex: none;
+        gap: 6px;
+      }
+
+      .preview-head .preview-actions {
+        grid-column: 2;
+        grid-row: 1;
+        order: initial;
+        margin-left: 0;
+        align-self: center;
+        justify-self: end;
+      }
+
+      .preview-label {
+        flex: none;
+        margin-top: 0;
+      }
+
+      .card-stage {
+        flex: 1 1 0;
+        min-height: 0;
+        height: auto;
+        align-items: center;
+        padding: 8px 12px;
+      }
+
+      .card-scaler { transform-origin: center center; }
+    }
+
+    /* Layar lebar: judul, info ukuran, dan tombol dalam satu baris agar kartu lebih besar */
+    @media (min-width: 1240px) {
+      .preview-head {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-rows: auto;
+        gap: 10px;
+      }
+
+      .preview-head h2 {
+        grid-column: 1;
+        grid-row: 1;
+        align-self: center;
+      }
+
+      .preview-head .preview-chips {
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: start;
+      }
+
+      .preview-head .preview-actions {
+        grid-column: 3;
+        grid-row: 1;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <h1 class="sr-only">Kartu NUPTK Interaktif</h1>
+  <main class="workspace">
+    <section class="panel form-panel" aria-label="Formulir data kartu">
+      <div class="panel-head">
+        <h2>Data Pendidik</h2>
+        <span class="pill">Formulir</span>
+      </div>
+
+      <div class="form-scroll" id="formScroll">
+        <div class="field">
+          <label for="inputNuptk">NUPTK <span class="counter" id="nuptkCounter">0/16</span></label>
+          <div class="control">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5.5" width="18" height="13" rx="2.5"></rect>
+              <path d="M7 10.5h4M7 14h7"></path>
+            </svg>
+            <input type="text" id="inputNuptk" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="16 digit angka" oninput="handleNuptk()">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="inputNama">Nama Lengkap</label>
+          <div class="control">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="8" r="3.4"></circle>
+              <path d="M4.8 19.4c.8-3.3 3.7-5.3 7.2-5.3s6.4 2 7.2 5.3"></path>
+            </svg>
+            <input type="text" id="inputNama" autocomplete="off" maxlength="60" placeholder="Nama sesuai data" oninput="updateCard()">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="inputTempat">Tempat Lahir</label>
+          <div class="control">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"></path>
+              <circle cx="12" cy="10" r="2.6"></circle>
+            </svg>
+            <input type="text" id="inputTempat" autocomplete="off" maxlength="40" placeholder="Kota kelahiran" oninput="updateCard()">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="inputTanggal">Tanggal Lahir</label>
+            <div class="control">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3.5" y="5" width="17" height="15" rx="2.5"></rect>
+                <path d="M8 3v4M16 3v4M3.5 9.5h17"></path>
+              </svg>
+              <input type="text" id="inputTanggal" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/yyyy" aria-describedby="tanggalHint">
+            </div>
+            <div class="hint" id="tanggalHint">Ketik 8 angka, format otomatis</div>
+          </div>
+
+          <div class="field">
+            <label for="inputGender">Jenis Kelamin</label>
+            <div class="control">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="10" cy="14" r="5"></circle>
+                <path d="M13.6 10.4 20 4M15.5 4H20v4.5"></path>
+              </svg>
+              <select id="inputGender">
+                <option value="" selected>Pilih gender</option>
+                <option value="Laki-laki">Laki-laki</option>
+                <option value="Perempuan">Perempuan</option>
+              </select>
+              <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-label">Foto &amp; Tampilan</div>
+
+        <div class="field">
+          <label for="inputFoto">Foto Formal</label>
+          <input type="file" id="inputFoto" accept="image/*" onchange="loadFoto(event)">
+        </div>
+
+        <div class="field">
+          <label for="inputBgGradasi">Background Gradasi</label>
+          <div class="control">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a9 9 0 1 0 0 18h1.4a2.6 2.6 0 0 0 2.6-2.6 2 2 0 0 1 2-2H19a2 2 0 0 0 2-2 9 9 0 0 0-9-9.4Z"></path>
+              <circle cx="7.4" cy="10.4" r="1"></circle>
+              <circle cx="12" cy="7.4" r="1"></circle>
+              <circle cx="16.6" cy="10.4" r="1"></circle>
+            </svg>
+            <select id="inputBgGradasi">
+              <option value="default" selected>Bawaan (default)</option>
+              <option value="biru">Biru Langit</option>
+              <option value="senja">Senja Jingga</option>
+              <option value="mint">Hijau Mint</option>
+              <option value="ungu">Ungu Lembut</option>
+              <option value="rose">Rose Gold</option>
+              <option value="madu">Madu Keemasan</option>
+              <option value="custom" disabled>Kustom (gambar / warna)</option>
+            </select>
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m6 9 6 6 6-6"></path>
+            </svg>
+          </div>
+          <div class="hint" id="bgGradasiHint">Pilih salah satu dari 6 gradasi, atau atur sendiri lewat gambar/warna di bawah.</div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="inputBgGambar">Background Gambar</label>
+            <input type="file" id="inputBgGambar" accept="image/*" onchange="ubahBackgroundGambar(event)">
+          </div>
+          <div class="field">
+            <label for="inputBgWarna">Warna Dasar</label>
+            <div class="color-box">
+              <input type="color" id="inputBgWarna" value="#eef5ff" onchange="ubahBackgroundWarna(event)">
+              <span>Pilih warna</span>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="link-btn" onclick="resetTampilan()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"></path>
+          </svg>
+          Kembalikan background bawaan
+        </button>
+
+        <div class="section-label">Ukuran &amp; Ekspor</div>
+
+        <div class="field">
+          <label for="inputCardSize">Ukuran Kartu</label>
+          <div class="control">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2.8" y="5" width="18.4" height="14" rx="2.4"></rect>
+              <path d="M2.8 9.2h18.4M6.4 15h4.4"></path>
+            </svg>
+            <select id="inputCardSize">
+              <option value="normal" selected>Normal &mdash; 540 &times; 310 px</option>
+              <option value="ktp">KTP &mdash; rasio 85,6 &times; 54 mm</option>
+              <option value="besar">Besar &mdash; 810 &times; 465 px</option>
+              <option value="custom">Custom &mdash; atur sendiri</option>
+            </select>
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m6 9 6 6 6-6"></path>
+            </svg>
+          </div>
+          <div class="hint" id="cardSizeHint">Ukuran standar 540 &times; 310 px. Pratinjau dan ekspor mengikuti pilihan ini.</div>
+        </div>
+
+        <div class="field-row" id="customSizeFields" hidden>
+          <div class="field">
+            <label for="inputCardWidth">Lebar (px)</label>
+            <div class="control">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12h18M3 12l3.2-3.2M3 12l3.2 3.2M21 12l-3.2-3.2M21 12l-3.2 3.2"></path>
+              </svg>
+              <input type="number" id="inputCardWidth" min="360" max="1000" step="1" value="540" inputmode="numeric">
+            </div>
+          </div>
+          <div class="field">
+            <label for="inputCardHeight">Tinggi (px)</label>
+            <div class="control">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v18M12 3 8.8 6.2M12 3l3.2 3.2M12 21l-3.2-3.2M12 21l3.2-3.2"></path>
+              </svg>
+              <input type="number" id="inputCardHeight" min="200" max="700" step="1" value="310" inputmode="numeric">
+            </div>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="inputBorderWidth">Border Kartu <span class="counter" id="borderWidthValue">Tanpa border</span></label>
+            <div class="range-box">
+              <input type="range" id="inputBorderWidth" min="0" max="16" step="1" value="0" aria-describedby="borderHint">
+            </div>
+          </div>
+          <div class="field">
+            <label for="inputBorderColor">Warna Border</label>
+            <div class="color-box">
+              <input type="color" id="inputBorderColor" value="#04287e">
+              <span>Pilih warna</span>
+            </div>
+          </div>
+        </div>
+        <div class="hint" id="borderHint">Geser ke 0 untuk tanpa border. Ketebalan border mengikuti skala ukuran kartu.</div>
+
+        <div class="field">
+          <label for="inputQrSize">Ukuran QR Code <span class="counter" id="qrSizeValue">72 px</span></label>
+          <div class="range-box">
+            <input type="range" id="inputQrSize" min="48" max="104" step="4" value="72" aria-describedby="qrSizeHint">
+          </div>
+          <div class="hint" id="qrSizeHint">Geser untuk mengatur ukuran QR pada sisi depan kartu.</div>
+        </div>
+
+        <div class="field">
+          <label for="inputPdfPaper">Ukuran Kertas PDF</label>
+          <div class="control">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 3.5h7l5 5V20a.5.5 0 0 1-.5.5h-11A.5.5 0 0 1 6 20Z"></path>
+              <path d="M13 3.5V9h5M9 13h6M9 16.5h4"></path>
+            </svg>
+            <select id="inputPdfPaper">
+              <option value="a4" selected>A4 &mdash; 210 &times; 297 mm</option>
+              <option value="f4">F4 / Folio &mdash; 215 &times; 330 mm</option>
+              <option value="card">Ikut ukuran kartu (tanpa kertas)</option>
+            </select>
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m6 9 6 6 6-6"></path>
+            </svg>
+          </div>
+          <div class="hint" id="pdfPaperHint">Kartu diletakkan di tengah A4 (portrait) sesuai ukuran kartu.</div>
+        </div>
+
+        <div class="field">
+          <label for="inputPdfLayout">Susunan Ekspor PDF</label>
+          <div class="control">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3.5" y="3.5" width="17" height="7" rx="1.8"></rect>
+              <rect x="3.5" y="13.5" width="17" height="7" rx="1.8"></rect>
+            </svg>
+            <select id="inputPdfLayout">
+              <option value="stack" selected>Depan di atas, belakang di bawah</option>
+              <option value="side">Depan &amp; belakang bersebelahan</option>
+            </select>
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m6 9 6 6 6-6"></path>
+            </svg>
+          </div>
+          <div class="hint">Susunan ini dipakai untuk Cetak PDF dan Simpan PNG.</div>
+        </div>
+
+        <div class="field">
+          <label id="pdfPositionLabel">Posisi Kartu di Kertas</label>
+          <div class="pdf-pos-wrap">
+            <div class="pos-grid" id="pdfPositionGrid" role="radiogroup" aria-labelledby="pdfPositionLabel">
+              <button type="button" class="pos-btn" data-pos="top-left" role="radio" aria-checked="false" aria-label="Kiri atas" tabindex="-1"></button>
+              <button type="button" class="pos-btn" data-pos="top-center" role="radio" aria-checked="false" aria-label="Tengah atas" tabindex="-1"></button>
+              <button type="button" class="pos-btn" data-pos="top-right" role="radio" aria-checked="false" aria-label="Kanan atas" tabindex="-1"></button>
+              <button type="button" class="pos-btn" data-pos="middle-left" role="radio" aria-checked="false" aria-label="Kiri tengah" tabindex="-1"></button>
+              <button type="button" class="pos-btn is-active" data-pos="center" role="radio" aria-checked="true" aria-label="Tengah" tabindex="0"></button>
+              <button type="button" class="pos-btn" data-pos="middle-right" role="radio" aria-checked="false" aria-label="Kanan tengah" tabindex="-1"></button>
+              <button type="button" class="pos-btn" data-pos="bottom-left" role="radio" aria-checked="false" aria-label="Kiri bawah" tabindex="-1"></button>
+              <button type="button" class="pos-btn" data-pos="bottom-center" role="radio" aria-checked="false" aria-label="Tengah bawah" tabindex="-1"></button>
+              <button type="button" class="pos-btn" data-pos="bottom-right" role="radio" aria-checked="false" aria-label="Kanan bawah" tabindex="-1"></button>
+            </div>
+            <div class="paper-preview" id="paperPreview" aria-hidden="true">
+              <div class="paper-preview-sheet" id="paperPreviewSheet">
+                <span class="paper-mini paper-mini-front" id="paperMiniFront">Depan</span>
+                <span class="paper-mini paper-mini-back" id="paperMiniBack">Belakang</span>
+              </div>
+              <span class="paper-preview-label" id="paperPreviewLabel">A4 &bull; portrait</span>
+            </div>
+          </div>
+          <div class="hint" id="pdfPositionHint">Margin aman 10 mm. Posisi berlaku untuk kedua sisi kartu.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel preview-panel" aria-label="Pratinjau kartu">
+      <div class="preview-head">
+        <h2>Pratinjau Kartu</h2>
+        <div class="preview-chips">
+          <div class="live-pill"><span></span>Live preview</div>
+          <span class="meta" id="sizeMeta">2 sisi &bull; Normal &bull; 540 &times; 310 px</span>
+        </div>
+        <div class="actions preview-actions">
+          <button class="btn btn-primary" id="btnPdf" type="button" onclick="cetakPDF()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"></path>
+              <path d="M14 3v5h5M9 13h6M9 17h4"></path>
+            </svg>
+            Cetak PDF
+          </button>
+          <button class="btn btn-secondary" id="btnPng" type="button" onclick="simpanPNG()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+              <circle cx="9" cy="10" r="1.6"></circle>
+              <path d="m4.5 18 4.8-4.8a2 2 0 0 1 2.8 0l2.1 2.1 1.5-1.5a2 2 0 0 1 2.8 0l1.5 1.5"></path>
+            </svg>
+            Simpan PNG
+          </button>
+        </div>
+      </div>
+
+      <div class="preview-label"><span>Sisi Depan</span></div>
+
+      <div class="card-stage" id="cardStage">
+        <div class="card-scaler" id="cardScaler">
+          <div class="card" id="kartuNuptk">
+            <div class="card-inner">
+      <div class="header">
+        <img class="logo-tutwuri" src="data:image/png;base64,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" alt="Logo Tutwuri" crossorigin="anonymous">
+        <div class="header-text">
+          <div class="title">KARTU NUPTK</div>
+          <div class="subtitle">Nomor Unik Pendidik dan Tenaga Kependidikan</div>
+        </div>
+        <img class="logo-dapodik" src="data:image/png;base64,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" alt="Logo Dapodik" crossorigin="anonymous">
+      </div>
+      <img class="brand-ruangguru" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjYxIiBoZWlnaHQ9IjE0NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNMzYuMSA1Ny4wN1Y0NS44Nmg1LjQydjE5LjUzaC01LjJ2LTMuNTVoLS4yYTUuODIyIDUuODIyIDAgMCAxLTIuMTkgMi43NmMtMS4wMi43LTIuMjcgMS4wNC0zLjczIDEuMDQtMS4zMSAwLTIuNDUtLjMtMy40NS0uODktLjk5LS41OS0xLjc3LTEuNDQtMi4zMi0yLjUzLS41Ni0xLjA5LS44NC0yLjQtLjg1LTMuOTNWNDUuODZIMjl2MTEuNDdjMCAxLjE1LjMyIDIuMDYuOTMgMi43My42MS42NyAxLjQzIDEgMi40NSAxIC42NSAwIDEuMjYtLjE1IDEuODMtLjQ1LjU3LS4zIDEuMDMtLjc1IDEuMzgtMS4zNC4zNS0uNTkuNTItMS4zMy41MS0yLjJabTE1LjMxIDguNjljLTEuMjUgMC0yLjM2LS4yMi0zLjMzLS42NS0uOTctLjQ0LTEuNzQtMS4wOC0yLjMxLTEuOTUtLjU2LS44Ni0uODUtMS45My0uODUtMy4yMiAwLTEuMDguMi0yIC42LTIuNzMuNC0uNzQuOTQtMS4zMyAxLjYzLTEuNzhhNy45MyA3LjkzIDAgMCAxIDIuMzUtMS4wMmMuODgtLjIzIDEuOC0uMzkgMi43Ny0uNDggMS4xNC0uMTIgMi4wNS0uMjMgMi43NS0uMzQuNjktLjExIDEuMi0uMjYgMS41MS0uNDguMzEtLjIxLjQ3LS41My40Ny0uOTR2LS4wOGMwLS44MS0uMjUtMS40My0uNzYtMS44Ny0uNS0uNDQtMS4yMi0uNjYtMi4xNC0uNjYtLjk3IDAtMS43NS4yMS0yLjMzLjY0LS41OC40My0uOTYuOTYtMS4xNCAxLjYxbC01LjAxLS40MWMuMjUtMS4xOS43NS0yLjIxIDEuNS0zLjA4Ljc1LS44NyAxLjcxLTEuNTQgMi44OS0yLjAxIDEuMTgtLjQ3IDIuNTUtLjcxIDQuMTEtLjcxIDEuMDggMCAyLjEzLjEzIDMuMTIuMzggMSAuMjUgMS44OC42NSAyLjY2IDEuMTguNzguNTMgMS4zOSAxLjIyIDEuODQgMi4wNS40NS44NC42NyAxLjgzLjY3IDIuOTl2MTMuMTdoLTUuMTR2LTIuNzFoLS4xNWMtLjMxLjYxLS43MyAxLjE1LTEuMjYgMS42MS0uNTMuNDYtMS4xNi44Mi0xLjg5IDEuMDgtLjc0LjI2LTEuNTkuMzktMi41Ni4zOXYuMDJabTEuNTUtMy43NGMuOCAwIDEuNS0uMTYgMi4xMS0uNDguNjEtLjMyIDEuMDktLjc1IDEuNDQtMS4yOS4zNS0uNTQuNTItMS4xNi41Mi0xLjg0di0yLjA3Yy0uMTcuMTEtLjQuMjEtLjY5LjMtLjI5LjA5LS42Mi4xNy0uOTkuMjQtLjM2LjA3LS43My4xNC0xLjA5LjE5LS4zNi4wNi0uNy4xLS45OS4xNS0uNjQuMDktMS4xOS4yNC0xLjY3LjQ1LS40Ny4yLS44NC40OC0xLjExLjgyLS4yNi4zNC0uMzkuNzctLjM5IDEuMjggMCAuNzQuMjcgMS4zLjgxIDEuNjguNTQuMzkgMS4yMi41OCAyLjA1LjU4di0uMDFabTE5LjA3LTcuOTJ2MTEuMjloLTUuNDJWNDUuODZoNS4xNnYzLjQ1SDcyYTUuNDU0IDUuNDU0IDAgMCAxIDIuMTctMi43YzEuMDItLjY3IDIuMjUtMSAzLjctMSAxLjM2IDAgMi41NC4zIDMuNTUuODkgMS4wMS41OSAxLjc5IDEuNDQgMi4zNSAyLjU0cy44NCAyLjQxLjg0IDMuOTJ2MTIuNDNoLTUuNDJWNTMuOTJjMC0xLjItLjMtMi4xMy0uOTItMi44LS42Mi0uNjctMS40Ny0xLjAxLTIuNTYtMS4wMS0uNzMgMC0xLjM3LjE2LTEuOTMuNDctLjU2LjMxLS45OS43Ny0xLjMgMS4zNy0uMzEuNi0uNDcgMS4zMi0uNDggMi4xNmwuMDMtLjAxWm0yNS42NSAxOS4wMmMtMS43NSAwLTMuMjYtLjI0LTQuNTEtLjcycy0yLjI0LTEuMTMtMi45OC0xLjk1YTUuOTcgNS45NyAwIDAgMS0xLjQ0LTIuNzdsNS4wMS0uNjdjLjE1LjM5LjM5Ljc1LjcyIDEuMDkuMzMuMzQuNzcuNjEgMS4zMi44Mi41NS4yMSAxLjIxLjMxIDIgLjMxIDEuMTggMCAyLjE1LS4yOSAyLjkyLS44Ni43Ny0uNTcgMS4xNS0xLjUzIDEuMTUtMi44N3YtMy41N2gtLjIzYy0uMjQuNTQtLjU5IDEuMDYtMS4wNyAxLjU0LS40Ny40OC0xLjA5Ljg4LTEuODMgMS4xOC0uNzUuMzEtMS42NC40Ni0yLjY3LjQ2LTEuNDcgMC0yLjgtLjM0LTQtMS4wMi0xLjItLjY4LTIuMTUtMS43My0yLjg2LTMuMTQtLjcxLTEuNDEtMS4wNi0zLjItMS4wNi01LjM2cy4zNi00LjA2IDEuMDgtNS41NGMuNzItMS40OCAxLjY4LTIuNTkgMi44OC0zLjMzYTcuMzkgNy4zOSAwIDAgMSAzLjk1LTEuMTFjMS4wOSAwIDIuMDEuMTggMi43NS41NS43NC4zNyAxLjMzLjgzIDEuNzkgMS4zNy40NS41NS44IDEuMDggMS4wNSAxLjYxaC4ydi0zLjI4aDUuMzh2MTkuNzJjMCAxLjY2LS40MSAzLjA1LTEuMjIgNC4xN3MtMS45NCAxLjk2LTMuMzggMi41Mi0zLjA5Ljg1LTQuOTUuODVabS4xMS0xMi4wOGMuODcgMCAxLjYxLS4yMiAyLjIyLS42NS42MS0uNDQgMS4wNy0xLjA2IDEuNC0xLjg4LjMzLS44Mi40OS0xLjguNDktMi45NHMtLjE2LTIuMTQtLjQ4LTIuOThjLS4zMi0uODQtLjc5LTEuNS0xLjQtMS45Ni0uNjEtLjQ3LTEuMzUtLjctMi4yMy0uNy0uODggMC0xLjY0LjI0LTIuMjUuNzItLjYxLjQ4LTEuMDcgMS4xNC0xLjM5IDEuOTktLjMxLjg1LS40NyAxLjgzLS40NyAyLjk0IDAgMS4xMS4xNiAyLjEuNDggMi45Mi4zMi44Mi43OCAxLjQ1IDEuMzkgMS44OS42MS40NSAxLjM1LjY3IDIuMjQuNjd2LS4wMloiIGZpbGw9IiMwNDI4N0UiLz48cGF0aCBkPSJNNS43MSA0NS42OGgtLjAydjYuMDVoLjAydi02LjA1WiIgZmlsbD0iIzAwNTg4RSIvPjxwYXRoIGQ9Ik0xNS4xOSA1NS4yN2MuMDgtLjAzLjE2LS4wNy4yNC0uMSAxLjQxLS42NiAyLjQ5LTEuNjEgMy4yNC0yLjg1czEuMTItMi43MyAxLjEyLTQuNDYtLjM3LTMuMjItMS4xLTQuNDljLS43My0xLjI4LTEuOC0yLjI2LTMuMTktMi45Ni0xLjM5LS43LTMuMDgtMS4wNS01LjA0LTEuMDVINC42OGMtMi40NCAwLTQuNDIgMS45NS00LjQ5IDQuMzh2Mi41NWMwIDMuMDIgMi40NSA1LjQ2IDUuNDYgNS40N2guMDR2LTcuODhIOS40YzEuMDYgMCAxLjk0LjE1IDIuNjQuNDYuNy4zMSAxLjIyLjc2IDEuNTYgMS4zNS4zNC41OS41MiAxLjMyLjUyIDIuMTkgMCAuODctLjE3IDEuNTctLjUyIDIuMTUtLjM0LjU4LS44NiAxLjAxLTEuNTYgMS4zLS43LjI5LTEuNTcuNDMtMi42Mi40M0g1LjY4djQuNDJIOS43bDQuOTMgOS4yM2g2LjA4bC01LjUzLTEwLjEyLjAxLS4wMloiIGZpbGw9IiMwNDI4N0UiLz48cGF0aCBkPSJNNS43MSA1Ni4xM0guMTh2OS4yNmg1LjUzdi05LjI2WiIgZmlsbD0iIzU1QjZGMiIvPjxwYXRoIGQ9Ik0yNC43OSAxMTAuNjdoMTAuODd2LjI2Yy0uMDggMS45MS0uNTMgMy41OS0xLjM2IDUuMDMtLjkyIDEuNTgtMi4yMyAyLjgxLTMuOTYgMy42Ny0xLjcyLjg3LTMuOCAxLjMtNi4yMiAxLjMtMi42NyAwLTQuOTktLjY1LTYuOTUtMS45NHMtMy40OC0zLjE4LTQuNTUtNS42NWMtMS4wNy0yLjQ3LTEuNjEtNS40Ny0xLjYxLTkgMC0zLjUzLjU0LTYuNTIgMS42My04Ljk3IDEuMDktMi40NSAyLjYxLTQuMzIgNC41Ni01LjYgMS45NS0xLjI5IDQuMjMtMS45MyA2LjgxLTEuOTMgMS4zOSAwIDIuNjUuMTcgMy44LjUyczIuMTcuODUgMy4wNyAxLjVjLjkuNjUgMS42NiAxLjQ0IDIuMjkgMi4zNy42My45MyAxLjExIDIgMS40NiAzLjJoMTAuODhjLS4zNS0yLjUxLTEuMTMtNC44LTIuMzUtNi44OWExOS4wMDMgMTkuMDAzIDAgMCAwLTQuNzEtNS40Yy0xLjkyLTEuNTItNC4xMi0yLjY5LTYuNTktMy41Mi0yLjQ3LS44My01LjE0LTEuMjUtOC4wMS0xLjI1LTMuMzUgMC02LjQ2LjU5LTkuMzMgMS43NmEyMS44MDQgMjEuODA0IDAgMCAwLTcuNTQgNS4xMmMtMi4xNiAyLjI0LTMuODQgNC45OC01LjAzIDguMi0xLjIgMy4yMi0xLjc5IDYuODktMS43OSAxMC45OSAwIDUuMzQgMSA5Ljk2IDMuMDEgMTMuODQgMiAzLjg4IDQuOCA2Ljg4IDguNCA4Ljk4IDMuNTkgMi4xIDcuNzcgMy4xNSAxMi41MiAzLjE1IDQuMjUgMCA4LjAzLS44NiAxMS4zMy0yLjU4IDMuMy0xLjcyIDUuODktNC4xOCA3Ljc3LTcuMzcgMS44OC0zLjE5IDIuODItNy4wMSAyLjgyLTExLjQ2di02LjM4aC0yMS4ydjguMDZsLS4wMi0uMDFabTI1LjEzLTIyLjc4aDE1LjUxdjQxLjgzaDEwLjU5Vjg3Ljg5aDE1LjUxdi04LjgzSDQ5LjkydjguODNabTcyLjEzIDEzLjg1IDE4LjgtMjIuNjhoLTEyLjg0bC0xOC4yMyAyMi4zM2gtLjY3Vjc5LjA2SDk4LjR2NTAuNjZoMTAuNzF2LTE0LjRsNS4yNy02LjQzIDEzLjg4IDIwLjgzaDEyLjgxbC0xOS4wMi0yNy45OFoiIGZpbGw9IiMwNDI4N0UiLz48cGF0aCBkPSJNMTU5LjkgMTQzLjQxaDk3LjYyYTMuMjQgMy4yNCAwIDAgMCAzLjI0LTMuMjRWNDIuNTVhMy4yNCAzLjI0IDAgMCAwLTMuMjQtMy4yNEgxNTkuOWEzLjI0IDMuMjQgMCAwIDAtMy4yNCAzLjI0djk3LjYyYTMuMjQgMy4yNCAwIDAgMCAzLjI0IDMuMjRaIiBmaWxsPSIjNTVCNkYyIi8+PHBhdGggZD0iTTEyMS43NC40M2g5NS43MmMyLjg0IDAgNS42LjkzIDcuODYgMi42NWwzMi45NCAyNS4wOGMxLjk4IDEuNTEuOTEgNC42Ni0xLjU3IDQuNjZoLTk1LjYzYy0yLjgzIDAtNS41OS0uOTMtNy44NS0yLjY0TDEyMC4xNyA1LjA5Yy0xLjk4LTEuNS0uOTItNC42NiAxLjU3LTQuNjZaIiBmaWxsPSIjMDY4N0Q5Ii8+PC9zdmc+" alt="Logo Ruang Guru" crossorigin="anonymous">
+            <div class="foto">
+        <div class="foto-placeholder" id="fotoPlaceholder" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="8.2" r="3.2" fill="currentColor"></circle>
+            <path d="M4.8 19.3c.8-3.3 3.7-5.4 7.2-5.4s6.4 2.1 7.2 5.4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path>
+          </svg>
+          <span>FOTO</span>
+        </div>
+        <img id="fotoPreview" alt="Foto pendidik" hidden>
+      </div>
+
+      <div class="data">
+        <p><span class="label">NUPTK</span><span id="nuptk">-</span></p>
+        <p><span class="label">Nama</span><span id="nama">-</span></p>
+        <p><span class="label">Tempat</span><span id="tempat">-</span></p>
+        <p><span class="label">Tgl Lahir</span><span id="tanggal">-</span></p>
+        <p><span class="label">Gender</span><span id="gender">-</span></p>
+      </div>
+<img class="qr-code" id="qrCode" src="data:image/png;base64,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" alt="QR Code" crossorigin="anonymous">
+            </div>
+            <div class="card-border" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="preview-label"><span>Sisi Belakang</span></div>
+
+      <div class="card-stage" id="cardStageBelakang">
+        <div class="card-scaler" id="cardScalerBelakang">
+          <div class="card card-back" id="kartuNuptkBelakang">
+            <div class="card-inner">
+            <div class="header">
+              <img class="logo-tutwuri" alt="" aria-hidden="true">
+              <div class="header-text">
+                <div class="title">KARTU NUPTK</div>
+                <div class="subtitle">Kementerian Pendidikan Dasar dan Menengah</div>
+              </div>
+              <img class="logo-dapodik" alt="" aria-hidden="true">
+            </div>
+
+            <div class="back-body">
+              <div class="back-emblem">
+                <div class="emblem-ring">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m12 4 9 4.2-9 4.2-9-4.2Z"></path>
+                    <path d="M6.5 10.4v4.3c0 1.6 2.5 3.1 5.5 3.1s5.5-1.5 5.5-3.1v-4.3"></path>
+                    <path d="M21 8.2v5.4"></path>
+                  </svg>
+                </div>
+                <div class="emblem-text">
+                  <strong>Kemendikdasmen</strong>
+                  <span>Republik Indonesia</span>
+                </div>
+              </div>
+
+              <div class="back-copy">
+                <span class="back-copy-bg" aria-hidden="true"></span>
+                <div class="back-eyebrow">Keterangan</div>
+                <div class="back-heading">Kartu NUPTK</div>
+                <p>Nomor Unik Pendidik dan Tenaga Kependidikan (NUPTK) adalah nomor identitas resmi yang unik, tetap, dan berlaku secara nasional bagi pendidik dan tenaga kependidikan yang terdaftar pada Data Pokok Pendidikan (Dapodik).</p>
+                <p>Kartu ini merupakan dokumen pendukung identitas pendidik dan tenaga kependidikan. Kartu ini tidak menggantikan dokumen resmi lain yang berlaku.</p>
+                <p class="back-source">Keabsahan data dapat diverifikasi melalui Data Pokok Pendidikan (Dapodik) pada laman resmi Kementerian Pendidikan Dasar dan Menengah.</p>
+                <div class="back-issuer">
+                  Kementerian Pendidikan Dasar dan Menengah
+                  <span>Republik Indonesia &bull; kemdikdasmen.go.id</span>
+                </div>
+              </div>
+            </div>
+            </div>
+            <div class="card-border" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const BASE_CARD_WIDTH = 540;
+    const BASE_CARD_HEIGHT = 310;
+    const MAX_NUPTK = 16;
+
+    const CARD_PRESETS = {
+      normal: { width: 540, height: 310 },
+      ktp: { width: 540, height: 341 },
+      besar: { width: 810, height: 465 }
+    };
+
+    const CARD_LIMITS = { minWidth: 360, maxWidth: 1000, minHeight: 200, maxHeight: 700 };
+
+    const PDF_PAPERS = {
+      a4: { width: 210, height: 297, label: 'A4' },
+      f4: { width: 215, height: 330, label: 'F4' }
+    };
+
+    const PDF_POSITIONS = {
+      'top-left': { fx: 0, fy: 0, label: 'kiri atas' },
+      'top-center': { fx: 0.5, fy: 0, label: 'tengah atas' },
+      'top-right': { fx: 1, fy: 0, label: 'kanan atas' },
+      'middle-left': { fx: 0, fy: 0.5, label: 'kiri tengah' },
+      'center': { fx: 0.5, fy: 0.5, label: 'tengah' },
+      'middle-right': { fx: 1, fy: 0.5, label: 'kanan tengah' },
+      'bottom-left': { fx: 0, fy: 1, label: 'kiri bawah' },
+      'bottom-center': { fx: 0.5, fy: 1, label: 'tengah bawah' },
+      'bottom-right': { fx: 1, fy: 1, label: 'kanan bawah' }
+    };
+
+    const CARD_MM_WIDTH = 85.6;
+    const PDF_GAP_MM = 10;
+    const PDF_MARGIN_MM = 10;
+
+    let cardSize = { width: BASE_CARD_WIDTH, height: BASE_CARD_HEIGHT };
+    let pdfPosition = 'center';
+
+    const els = {
+      card: document.getElementById('kartuNuptk'),
+      cardBack: document.getElementById('kartuNuptkBelakang'),
+      nuptk: document.getElementById('inputNuptk'),
+      nama: document.getElementById('inputNama'),
+      tempat: document.getElementById('inputTempat'),
+      tanggal: document.getElementById('inputTanggal'),
+      gender: document.getElementById('inputGender'),
+      nuptkCounter: document.getElementById('nuptkCounter'),
+      tanggalHint: document.getElementById('tanggalHint'),
+      qr: document.getElementById('qrCode'),
+      foto: document.getElementById('fotoPreview'),
+      fotoPlaceholder: document.getElementById('fotoPlaceholder'),
+      stage: document.getElementById('cardStage'),
+      stageBack: document.getElementById('cardStageBelakang'),
+      scaler: document.getElementById('cardScaler'),
+      scalerBack: document.getElementById('cardScalerBelakang'),
+      cardSize: document.getElementById('inputCardSize'),
+      cardWidth: document.getElementById('inputCardWidth'),
+      cardHeight: document.getElementById('inputCardHeight'),
+      customSizeFields: document.getElementById('customSizeFields'),
+      cardSizeHint: document.getElementById('cardSizeHint'),
+      sizeMeta: document.getElementById('sizeMeta'),
+      qrSize: document.getElementById('inputQrSize'),
+      qrSizeValue: document.getElementById('qrSizeValue'),
+      borderWidth: document.getElementById('inputBorderWidth'),
+      borderColor: document.getElementById('inputBorderColor'),
+      borderWidthValue: document.getElementById('borderWidthValue'),
+      bgGradient: document.getElementById('inputBgGradasi'),
+      pdfLayout: document.getElementById('inputPdfLayout'),
+      pdfPaper: document.getElementById('inputPdfPaper'),
+      pdfPaperHint: document.getElementById('pdfPaperHint'),
+      pdfPositionGrid: document.getElementById('pdfPositionGrid'),
+      pdfPositionHint: document.getElementById('pdfPositionHint'),
+      paperPreview: document.getElementById('paperPreview'),
+      paperPreviewSheet: document.getElementById('paperPreviewSheet'),
+      paperPreviewLabel: document.getElementById('paperPreviewLabel'),
+      paperMiniFront: document.getElementById('paperMiniFront'),
+      paperMiniBack: document.getElementById('paperMiniBack'),
+      toast: document.getElementById('toast'),
+      btnPdf: document.getElementById('btnPdf'),
+      btnPng: document.getElementById('btnPng')
+    };
+
+    /* ---------------------------- Helpers ---------------------------- */
+
+    function onlyDigits(value) {
+      return (value || '').replace(/\D/g, '');
+    }
+
+    function formatTanggal(digits) {
+      let out = '';
+      for (let i = 0; i < digits.length; i += 1) {
+        if (i === 2 || i === 4) out += '/';
+        out += digits[i];
+      }
+      if (digits.length === 2 || digits.length === 4) out += '/';
+      return out;
+    }
+
+    function caretAfterDigits(value, count) {
+      if (count >= onlyDigits(value).length) return value.length;
+
+      let pos = 0;
+      let seen = 0;
+      while (pos < value.length && seen < count) {
+        if (/\d/.test(value[pos])) seen += 1;
+        pos += 1;
+      }
+      return pos;
+    }
+
+    function showToast(message, isError) {
+      els.toast.textContent = message;
+      els.toast.classList.toggle('error', Boolean(isError));
+      els.toast.classList.add('show');
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(function () {
+        els.toast.classList.remove('show');
+      }, 2600);
+    }
+
+    /* ------------------------ Kartu: data teks ----------------------- */
+
+    function setText(id, value) {
+      const target = document.getElementById(id);
+      const clean = (value || '').trim();
+      target.textContent = clean || '-';
+    }
+
+    function currentTanggal() {
+      return els.tanggal.value.replace(/\/+$/, '');
+    }
+
+    function updateCard() {
+      const nuptk = onlyDigits(els.nuptk.value).slice(0, MAX_NUPTK);
+      const tanggal = currentTanggal();
+
+      setText('nuptk', nuptk);
+      setText('nama', els.nama.value);
+      setText('tempat', els.tempat.value);
+      setText('tanggal', tanggal);
+      setText('gender', els.gender.value);
+
+      scheduleQR();
+    }
+
+    function handleNuptk() {
+      const clean = onlyDigits(els.nuptk.value).slice(0, MAX_NUPTK);
+      if (els.nuptk.value !== clean) els.nuptk.value = clean;
+      els.nuptkCounter.textContent = clean.length + '/' + MAX_NUPTK;
+      updateCard();
+    }
+
+    function syncGenderStyle() {
+      els.gender.classList.toggle('is-placeholder', !els.gender.value);
+    }
+
+    /* ---------------------- Tanggal lahir (mask) --------------------- */
+
+    function syncTanggal() {
+      const raw = els.tanggal.value;
+      const caret = els.tanggal.selectionStart === null ? raw.length : els.tanggal.selectionStart;
+      const digitsBefore = onlyDigits(raw.slice(0, caret)).length;
+      const digits = onlyDigits(raw).slice(0, 8);
+      const formatted = formatTanggal(digits);
+
+      els.tanggal.value = formatted;
+      const pos = caretAfterDigits(formatted, Math.min(digitsBefore, digits.length));
+      els.tanggal.setSelectionRange(pos, pos);
+
+      validateTanggal();
+      updateCard();
+    }
+
+    els.tanggal.addEventListener('input', syncTanggal);
+
+    els.tanggal.addEventListener('keydown', function (event) {
+      if (event.key !== 'Backspace') return;
+      const value = els.tanggal.value;
+      const start = els.tanggal.selectionStart;
+      const end = els.tanggal.selectionEnd;
+      if (start !== end || start === 0) return;
+      if (value[start - 1] !== '/') return;
+
+      event.preventDefault();
+      const digitsBefore = onlyDigits(value.slice(0, start)).length;
+      const digits = onlyDigits(value).slice(0, 8).split('');
+      const removeIndex = Math.max(0, digitsBefore - 1);
+      digits.splice(removeIndex, 1);
+
+      const formatted = formatTanggal(digits.join(''));
+      els.tanggal.value = formatted;
+      const pos = caretAfterDigits(formatted, removeIndex);
+      els.tanggal.setSelectionRange(pos, pos);
+
+      validateTanggal();
+      updateCard();
+    });
+
+    function parseTanggal(value) {
+      const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+      if (!match) return null;
+
+      const day = Number(match[1]);
+      const month = Number(match[2]);
+      const year = Number(match[3]);
+      if (day < 1 || day > 31 || month < 1 || month > 12 || year < 1900 || year > 2100) {
+        return null;
+      }
+
+      const date = new Date(year, month - 1, day);
+      if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+        return null;
+      }
+      return date;
+    }
+
+    function validateTanggal() {
+      const value = els.tanggal.value;
+      const digits = onlyDigits(value);
+
+      els.tanggal.removeAttribute('aria-invalid');
+      els.tanggalHint.classList.remove('error');
+
+      if (!digits.length) {
+        els.tanggalHint.textContent = 'Ketik 8 angka, format otomatis';
+        return;
+      }
+
+      if (digits.length < 8) {
+        els.tanggalHint.textContent = digits.length + '/8 angka terisi';
+        return;
+      }
+
+      if (!parseTanggal(value)) {
+        els.tanggalHint.textContent = 'Tanggal tidak valid, periksa kembali.';
+        els.tanggalHint.classList.add('error');
+        els.tanggal.setAttribute('aria-invalid', 'true');
+        return;
+      }
+
+      els.tanggalHint.textContent = 'Tanggal siap ditampilkan di kartu.';
+    }
+
+    /* ---------------------------- QR code ---------------------------- */
+
+    let qrTimer = null;
+
+    function scheduleQR() {
+      clearTimeout(qrTimer);
+      qrTimer = setTimeout(refreshQR, 350);
+    }
+
+    function refreshQR() {
+      const payload = [
+        'KARTU NUPTK',
+        'NUPTK: ' + (onlyDigits(els.nuptk.value) || '-'),
+        'Nama: ' + (els.nama.value.trim() || '-'),
+        'Tempat Lahir: ' + (els.tempat.value.trim() || '-'),
+        'Tanggal Lahir: ' + (currentTanggal() || '-'),
+        'Jenis Kelamin: ' + (els.gender.value || '-')
+      ].join('\n');
+
+      const src = 'https://api.qrserver.com/v1/create-qr-code/?size=320x320&margin=0&data=' + encodeURIComponent(payload);
+      els.qr.src = src;
+    }
+
+    /* ----------------------------- Unggah ---------------------------- */
+
+    function loadFoto(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function () {
+        els.foto.src = reader.result;
+        els.foto.hidden = false;
+        els.fotoPlaceholder.hidden = true;
+        showToast('Foto berhasil dimuat');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearBackgroundOverrides(card) {
+      card.style.backgroundImage = '';
+      card.style.backgroundColor = '';
+      card.style.backgroundSize = '';
+      card.style.backgroundPosition = '';
+      card.style.backgroundRepeat = '';
+    }
+
+    function applyGradient(value) {
+      [els.card, els.cardBack].forEach(function (card) {
+        if (value === 'custom') return;
+        if (value === 'default') {
+          card.removeAttribute('data-bg');
+          clearBackgroundOverrides(card);
+          return;
+        }
+        card.setAttribute('data-bg', value);
+        clearBackgroundOverrides(card);
+      });
+    }
+
+    function ubahBackgroundGambar(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function () {
+        [els.card, els.cardBack].forEach(function (card) {
+          card.style.backgroundImage = 'url("' + reader.result + '")';
+          card.style.backgroundSize = 'cover';
+          card.style.backgroundPosition = 'center';
+          card.style.backgroundRepeat = 'no-repeat';
+        });
+        els.bgGradient.value = 'custom';
+        showToast('Background kedua sisi kartu diperbarui');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function ubahBackgroundWarna(event) {
+      [els.card, els.cardBack].forEach(function (card) {
+        card.style.backgroundImage = 'none';
+        card.style.backgroundColor = event.target.value;
+      });
+      els.bgGradient.value = 'custom';
+      showToast('Warna background diperbarui');
+    }
+
+    function resetTampilan() {
+      [els.card, els.cardBack].forEach(function (card) {
+        card.removeAttribute('data-bg');
+        clearBackgroundOverrides(card);
+      });
+      els.bgGradient.value = 'default';
+      const colorInput = document.getElementById('inputBgWarna');
+      if (colorInput) colorInput.value = '#eef5ff';
+      const bgInput = document.getElementById('inputBgGambar');
+      if (bgInput) bgInput.value = '';
+      showToast('Background kedua sisi dikembalikan ke bawaan');
+    }
+
+    /* --------------------------- Pratinjau --------------------------- */
+
+    function clampDimension(value, min, max, fallback) {
+      const number = Number(value);
+      if (!Number.isFinite(number)) return fallback;
+      return Math.min(max, Math.max(min, Math.round(number)));
+    }
+
+    function resolveCardSize() {
+      const preset = els.cardSize.value;
+      if (preset === 'custom') {
+        return {
+          width: clampDimension(els.cardWidth.value, CARD_LIMITS.minWidth, CARD_LIMITS.maxWidth, BASE_CARD_WIDTH),
+          height: clampDimension(els.cardHeight.value, CARD_LIMITS.minHeight, CARD_LIMITS.maxHeight, BASE_CARD_HEIGHT)
+        };
+      }
+      return CARD_PRESETS[preset] || CARD_PRESETS.normal;
+    }
+
+    function applyCardSize() {
+      const size = resolveCardSize();
+      cardSize = size;
+
+      const ratioW = size.width / BASE_CARD_WIDTH;
+      const ratioH = size.height / BASE_CARD_HEIGHT;
+      const scale = Math.min(ratioW, ratioH);
+      const stretch = ratioH > ratioW + 0.0001;
+      const left = (size.width - BASE_CARD_WIDTH * scale) / 2;
+      const innerHeight = stretch ? size.height / scale : BASE_CARD_HEIGHT;
+      const preset = els.cardSize.value;
+      const presetLabel = preset === 'ktp' ? 'KTP' : preset === 'besar' ? 'Besar' : preset === 'custom' ? 'Custom' : 'Normal';
+
+      els.sizeMeta.textContent =
+        '2 sisi \u2022 ' + presetLabel + ' \u2022 ' + size.width + ' \u00d7 ' + size.height + ' px';
+
+      [els.card, els.cardBack].forEach(function (card) {
+        card.style.setProperty('--card-w', size.width + 'px');
+        card.style.setProperty('--card-h', size.height + 'px');
+        card.style.setProperty('--card-scale', String(scale));
+        card.style.setProperty('--card-left', left + 'px');
+        card.style.setProperty('--card-top', '0px');
+        card.style.setProperty('--card-inner-h', innerHeight + 'px');
+      });
+
+      [els.scaler, els.scalerBack].forEach(function (scaler) {
+        scaler.style.width = size.width + 'px';
+        scaler.style.height = size.height + 'px';
+      });
+
+      fitCard();
+      syncPaperHint();
+    }
+
+    function syncPaperHint() {
+      const paperKey = els.pdfPaper.value;
+      const layout = els.pdfLayout.value;
+      const buttons = els.pdfPositionGrid.querySelectorAll('.pos-btn');
+      const noPaper = paperKey === 'card';
+
+      buttons.forEach(function (btn) {
+        const active = btn.dataset.pos === pdfPosition;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-checked', active ? 'true' : 'false');
+        btn.tabIndex = active ? 0 : -1;
+        btn.disabled = noPaper;
+      });
+      els.paperPreview.hidden = noPaper;
+
+      if (noPaper) {
+        els.pdfPaperHint.textContent = 'Halaman PDF mengikuti ukuran kartu (tanpa kertas).';
+        els.pdfPositionHint.textContent = 'Posisi di kertas tidak berlaku pada mode tanpa kertas.';
+        return;
+      }
+
+      const paper = PDF_PAPERS[paperKey];
+      if (!paper) return;
+      const anchor = PDF_POSITIONS[pdfPosition] || PDF_POSITIONS.center;
+      const plan = buildPaperLayout(paperKey, layout, pdfPosition);
+      const mm = getCardSizeMm();
+      const orientation = layout === 'side' ? 'landscape' : 'portrait';
+      const formatMm = function (value) {
+        return (Math.round(value * 10) / 10).toLocaleString('id-ID');
+      };
+
+      els.pdfPaperHint.textContent =
+        'Kartu ' + formatMm(mm.width) + ' \u00d7 ' + formatMm(mm.height) +
+        ' mm di ' + anchor.label + ' ' + paper.label + ' (' + orientation + ').';
+
+      els.pdfPositionHint.textContent = plan.scale < 0.999
+        ? 'Kartu diperkecil ' + Math.round(plan.scale * 100) + '% agar muat dengan margin 10 mm.'
+        : 'Margin aman 10 mm. Posisi berlaku untuk kedua sisi kartu.';
+
+      els.paperPreviewLabel.textContent = paper.label + ' \u2022 ' + orientation;
+
+      const maxW = Math.max(90, Math.min(240, els.paperPreview.clientWidth || 240));
+      const maxH = 190;
+      const ratio = plan.paperW / plan.paperH;
+      let sheetW = maxW;
+      let sheetH = sheetW / ratio;
+      if (sheetH > maxH) {
+        sheetH = maxH;
+        sheetW = sheetH * ratio;
+      }
+      els.paperPreviewSheet.style.width = sheetW + 'px';
+      els.paperPreviewSheet.style.height = sheetH + 'px';
+
+      [els.paperMiniFront, els.paperMiniBack].forEach(function (el, index) {
+        const card = plan.cards[index];
+        el.style.left = (card.x / plan.paperW * 100) + '%';
+        el.style.top = (card.y / plan.paperH * 100) + '%';
+        el.style.width = (card.w / plan.paperW * 100) + '%';
+        el.style.height = (card.h / plan.paperH * 100) + '%';
+        const tight = (card.h / plan.paperH * sheetH) < 15 || (card.w / plan.paperW * sheetW) < 32;
+        el.classList.toggle('is-tight', tight);
+      });
+    }
+
+    function syncCardSizeControls() {
+      const preset = els.cardSize.value;
+      const isCustom = preset === 'custom';
+      els.customSizeFields.hidden = !isCustom;
+
+      if (preset === 'ktp') {
+        els.cardSizeHint.textContent = 'Rasio KTP 85,6 \u00d7 54 mm (540 \u00d7 341 px).';
+      } else if (preset === 'besar') {
+        els.cardSizeHint.textContent = 'Ukuran besar 810 \u00d7 465 px untuk hasil cetak lebih jelas.';
+      } else if (isCustom) {
+        els.cardSizeHint.textContent = 'Atur lebar 360\u20131000 px dan tinggi 200\u2013700 px. Isi kartu menyesuaikan ukuran ini.';
+      } else {
+        els.cardSizeHint.textContent = 'Ukuran standar 540 \u00d7 310 px. Pratinjau dan ekspor mengikuti pilihan ini.';
+      }
+    }
+
+    function applyQrSize(value) {
+      const size = Math.max(48, Math.min(104, Number(value) || 72));
+      els.card.style.setProperty('--qr-size', size + 'px');
+      els.qrSizeValue.textContent = size + ' px';
+    }
+
+    function applyBorder() {
+      const width = Math.max(0, Math.min(16, Math.round(Number(els.borderWidth.value) || 0)));
+      const color = els.borderColor.value || '#04287e';
+
+      [els.card, els.cardBack].forEach(function (card) {
+        card.style.setProperty('--card-border-width', width + 'px');
+        card.style.setProperty('--card-border-color', color);
+      });
+
+      els.borderWidthValue.textContent = width === 0 ? 'Tanpa border' : width + ' px';
+    }
+
+    function fitCard() {
+      const wide = window.matchMedia('(min-width: 1001px), (min-width: 820px) and (min-aspect-ratio: 5/4)').matches;
+
+      [
+        { stage: els.stage, scaler: els.scaler },
+        { stage: els.stageBack, scaler: els.scalerBack }
+      ].forEach(function (pair) {
+        if (!pair.stage || !pair.scaler) return;
+
+        if (wide) {
+          pair.stage.style.height = '';
+          const style = window.getComputedStyle(pair.stage);
+          const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+          const padY = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+          const availableW = Math.max(1, pair.stage.clientWidth - padX);
+          const availableH = Math.max(1, pair.stage.clientHeight - padY);
+          const scale = Math.max(0.05, Math.min(1, availableW / cardSize.width, availableH / cardSize.height));
+          pair.scaler.style.transform = 'scale(' + scale + ')';
+          return;
+        }
+
+        const available = pair.stage.clientWidth - 48;
+        const scale = Math.min(1, Math.max(0.3, available / cardSize.width));
+        pair.scaler.style.transform = 'scale(' + scale + ')';
+        pair.stage.style.height = Math.round(cardSize.height * scale + 34) + 'px';
+      });
+    }
+
+    /* ---------------------------- Ekspor ----------------------------- */
+
+    function waitForImage(image) {
+      return new Promise(function (resolve) {
+        if (!image || image.complete) return resolve();
+        const done = function () { resolve(); };
+        image.addEventListener('load', done, { once: true });
+        image.addEventListener('error', done, { once: true });
+        setTimeout(done, 2500);
+      });
+    }
+
+    async function captureCard(target) {
+      const card = target || els.card;
+      await Promise.all(
+        Array.prototype.map.call(card.querySelectorAll('img'), waitForImage)
+      );
+
+      const clone = card.cloneNode(true);
+      clone.removeAttribute('id');
+      clone.querySelectorAll('[id]').forEach(function (node) {
+        node.removeAttribute('id');
+      });
+      clone.style.position = 'fixed';
+      clone.style.left = '-10000px';
+      clone.style.top = '0';
+      clone.style.margin = '0';
+      clone.style.width = cardSize.width + 'px';
+      clone.style.height = cardSize.height + 'px';
+      clone.style.boxShadow = 'none';
+      document.body.appendChild(clone);
+
+      try {
+        return await html2canvas(clone, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          logging: false
+        });
+      } finally {
+        clone.remove();
+      }
+    }
+
+    function setBusy(busy) {
+      els.btnPdf.disabled = busy;
+      els.btnPng.disabled = busy;
+    }
+
+    function composeSheet(front, back, layout) {
+      const gap = 24;
+      const horizontal = layout === 'side';
+      const width = horizontal ? front.width + gap + back.width : Math.max(front.width, back.width);
+      const height = horizontal ? Math.max(front.height, back.height) : front.height + gap + back.height;
+
+      const sheet = document.createElement('canvas');
+      sheet.width = width;
+      sheet.height = height;
+
+      const ctx = sheet.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+
+      if (horizontal) {
+        ctx.drawImage(front, 0, Math.round((height - front.height) / 2));
+        ctx.drawImage(back, front.width + gap, Math.round((height - back.height) / 2));
+      } else {
+        ctx.drawImage(front, Math.round((width - front.width) / 2), 0);
+        ctx.drawImage(back, Math.round((width - back.width) / 2), front.height + gap);
+      }
+
+      return sheet;
+    }
+
+    async function captureSides() {
+      clearTimeout(qrTimer);
+      refreshQR();
+      const front = await captureCard(els.card);
+      const back = await captureCard(els.cardBack);
+      return { front: front, back: back };
+    }
+
+    async function buildExportSheet() {
+      const sides = await captureSides();
+      return composeSheet(sides.front, sides.back, els.pdfLayout.value);
+    }
+
+    function getCardSizeMm() {
+      const factor = CARD_MM_WIDTH / BASE_CARD_WIDTH;
+      return {
+        width: cardSize.width * factor,
+        height: cardSize.height * factor
+      };
+    }
+
+    function buildPaperLayout(paperKey, layout, position) {
+      const paper = PDF_PAPERS[paperKey];
+      if (!paper) return null;
+
+      const anchor = PDF_POSITIONS[position] || PDF_POSITIONS.center;
+      const landscape = layout === 'side';
+      const paperW = landscape ? paper.height : paper.width;
+      const paperH = landscape ? paper.width : paper.height;
+      const card = getCardSizeMm();
+
+      const groupW = landscape ? card.width * 2 + PDF_GAP_MM : card.width;
+      const groupH = landscape ? card.height : card.height * 2 + PDF_GAP_MM;
+      const scale = Math.min(
+        1,
+        (paperW - PDF_MARGIN_MM * 2) / groupW,
+        (paperH - PDF_MARGIN_MM * 2) / groupH
+      );
+
+      const cardW = card.width * scale;
+      const cardH = card.height * scale;
+      const gap = PDF_GAP_MM * scale;
+      const freeX = Math.max(0, paperW - PDF_MARGIN_MM * 2 - groupW * scale);
+      const freeY = Math.max(0, paperH - PDF_MARGIN_MM * 2 - groupH * scale);
+      const offsetX = PDF_MARGIN_MM + freeX * anchor.fx;
+      const offsetY = PDF_MARGIN_MM + freeY * anchor.fy;
+
+      return {
+        paperW: paperW,
+        paperH: paperH,
+        landscape: landscape,
+        label: paper.label,
+        scale: scale,
+        cards: [
+          { x: offsetX, y: offsetY, w: cardW, h: cardH },
+          {
+            x: landscape ? offsetX + cardW + gap : offsetX,
+            y: landscape ? offsetY : offsetY + cardH + gap,
+            w: cardW,
+            h: cardH
+          }
+        ]
+      };
+    }
+
+    async function cetakPDF() {
+      if (!window.jspdf || !window.html2canvas) {
+        showToast('Pustaka PDF belum termuat. Periksa koneksi internet.', true);
+        return;
+      }
+
+      setBusy(true);
+      try {
+        const paperKey = els.pdfPaper.value;
+        const layout = els.pdfLayout.value;
+        const sides = await captureSides();
+
+        if (paperKey === 'card') {
+          const sheet = composeSheet(sides.front, sides.back, layout);
+          const pdf = new window.jspdf.jsPDF({
+            orientation: sheet.width >= sheet.height ? 'landscape' : 'portrait',
+            unit: 'px',
+            format: [sheet.width, sheet.height],
+            hotfixes: ['px_scaling']
+          });
+          pdf.addImage(sheet.toDataURL('image/png'), 'PNG', 0, 0, sheet.width, sheet.height);
+          pdf.save('kartu-nuptk.pdf');
+          showToast('PDF berhasil dibuat (depan & belakang)');
+          return;
+        }
+
+        const plan = buildPaperLayout(paperKey, layout, pdfPosition);
+        if (!plan) {
+          showToast('Ukuran kertas tidak dikenali.', true);
+          return;
+        }
+
+        const pdf = new window.jspdf.jsPDF({
+          orientation: plan.landscape ? 'landscape' : 'portrait',
+          unit: 'mm',
+          format: [plan.paperW, plan.paperH]
+        });
+
+        pdf.addImage(
+          sides.front.toDataURL('image/png'), 'PNG',
+          plan.cards[0].x, plan.cards[0].y, plan.cards[0].w, plan.cards[0].h
+        );
+        pdf.addImage(
+          sides.back.toDataURL('image/png'), 'PNG',
+          plan.cards[1].x, plan.cards[1].y, plan.cards[1].w, plan.cards[1].h
+        );
+
+        pdf.save('kartu-nuptk.pdf');
+        showToast(
+          plan.scale < 0.999
+            ? 'PDF ' + plan.label + ' dibuat \u2014 kartu diperkecil agar muat'
+            : 'PDF ' + plan.label + ' (' + (plan.landscape ? 'landscape' : 'portrait') + ') berhasil dibuat'
+        );
+      } catch (error) {
+        console.error(error);
+        showToast('Gagal membuat PDF. Coba lagi.', true);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function simpanPNG() {
+      if (!window.html2canvas) {
+        showToast('Pustaka gambar belum termuat. Periksa koneksi internet.', true);
+        return;
+      }
+
+      setBusy(true);
+      try {
+        const sheet = await buildExportSheet();
+        const link = document.createElement('a');
+        link.download = 'kartu-nuptk.png';
+        link.href = sheet.toDataURL('image/png');
+        link.click();
+        showToast('PNG berhasil disimpan (depan & belakang)');
+      } catch (error) {
+        console.error(error);
+        showToast('Gagal menyimpan PNG. Coba lagi.', true);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    /* ---------------------------- Inisialisasi ----------------------- */
+
+    function copyLogosToBack() {
+      const frontLogos = els.card.querySelectorAll('.header img');
+      const backLogos = els.cardBack.querySelectorAll('.header img');
+      backLogos.forEach(function (img, index) {
+        const source = frontLogos[index];
+        if (source && source.getAttribute('src')) {
+          img.src = source.getAttribute('src');
+        }
+      });
+    }
+
+    els.gender.addEventListener('change', function () {
+      syncGenderStyle();
+      updateCard();
+    });
+
+    els.cardSize.addEventListener('change', function () {
+      if (els.cardSize.value === 'custom') {
+        els.cardWidth.value = cardSize.width;
+        els.cardHeight.value = cardSize.height;
+      }
+      syncCardSizeControls();
+      applyCardSize();
+    });
+
+    [els.cardWidth, els.cardHeight].forEach(function (input) {
+      input.addEventListener('input', applyCardSize);
+      input.addEventListener('change', function () {
+        const size = resolveCardSize();
+        input.value = input === els.cardWidth ? size.width : size.height;
+        applyCardSize();
+      });
+    });
+
+    els.qrSize.addEventListener('input', function () {
+      applyQrSize(els.qrSize.value);
+    });
+
+    els.borderWidth.addEventListener('input', applyBorder);
+    els.borderColor.addEventListener('input', applyBorder);
+
+    els.bgGradient.addEventListener('change', function () {
+      const value = els.bgGradient.value;
+      applyGradient(value);
+      if (value === 'default') {
+        showToast('Background bawaan dipakai kembali');
+      } else if (value !== 'custom') {
+        showToast('Background gradasi diperbarui');
+      }
+    });
+
+    els.pdfPaper.addEventListener('change', syncPaperHint);
+    els.pdfLayout.addEventListener('change', syncPaperHint);
+
+    els.pdfPositionGrid.addEventListener('click', function (event) {
+      const btn = event.target.closest('.pos-btn');
+      if (!btn || btn.disabled) return;
+      pdfPosition = btn.dataset.pos;
+      syncPaperHint();
+    });
+
+    els.pdfPositionGrid.addEventListener('keydown', function (event) {
+      const keys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+      if (keys.indexOf(event.key) === -1 || els.pdfPaper.value === 'card') return;
+      event.preventDefault();
+
+      const order = Object.keys(PDF_POSITIONS);
+      let index = order.indexOf(pdfPosition);
+      if (index < 0) index = 4;
+      const col = index % 3;
+
+      if (event.key === 'ArrowRight' && col < 2) index += 1;
+      else if (event.key === 'ArrowLeft' && col > 0) index -= 1;
+      else if (event.key === 'ArrowDown' && index < 6) index += 3;
+      else if (event.key === 'ArrowUp' && index > 2) index -= 3;
+      else if (event.key === 'Home') index = 0;
+      else if (event.key === 'End') index = 8;
+
+      pdfPosition = order[index];
+      syncPaperHint();
+      const active = els.pdfPositionGrid.querySelector('.pos-btn.is-active');
+      if (active) active.focus();
+    });
+
+    window.addEventListener('resize', function () {
+      fitCard();
+      syncPaperHint();
+    });
+    window.addEventListener('load', fitCard);
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(fitCard);
+    }
+
+    copyLogosToBack();
+    syncCardSizeControls();
+    applyCardSize();
+    applyQrSize(els.qrSize.value);
+    applyBorder();
+    applyGradient(els.bgGradient.value);
+    syncGenderStyle();
+    fitCard();
+    handleNuptk();
+  </script>
+</body>
+</html>
